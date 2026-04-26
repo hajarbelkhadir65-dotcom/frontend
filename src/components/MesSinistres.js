@@ -177,7 +177,7 @@ const StatCard = ({ label, value, color, bg = "#FFF" }) => (
 );
 
 // --- STYLES (Inchangés mais conservés pour le composant complet) ---
-const mainContent = { marginLeft: '6px', flex: 1, padding: '40px' }; 
+const mainContent = { marginLeft: '280px', flex: 1, padding: '40px' };
 const headerSection = { marginBottom: '30px' };
 const titleStyle = { fontSize: '28px', fontWeight: '800', color: '#1E293B', margin: 0 };
 const subtitleStyle = { color: '#64748B', marginTop: '5px' };

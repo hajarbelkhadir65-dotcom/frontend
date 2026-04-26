@@ -132,7 +132,7 @@ const pageContainer = {
 
 const mainContent = { 
     flex: 1, 
-    marginLeft: '1px', // Correspond à la largeur de ta Sidebar
+  marginLeft: '240px', // Correspond à la largeur de ta Sidebar
     padding: '40px',
     display: 'flex',
     flexDirection: 'column',

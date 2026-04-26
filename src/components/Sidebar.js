@@ -105,7 +105,7 @@ const Sidebar = () => {
 // Centralisation des styles pour plus de clarté
 const styles = {
     sidebarContainer: { 
-        width: '280px', height: '100vh', backgroundColor: '#FFFFFF', 
+        width: '250px', height: '100vh', backgroundColor: '#FFFFFF', 
         borderRight: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', 
         position: 'fixed', left: 0, top: 0, zIndex: 100 
     },

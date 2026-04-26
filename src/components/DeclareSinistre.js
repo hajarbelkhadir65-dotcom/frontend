@@ -116,7 +116,7 @@ const DeclareSinistre = () => {
                 `}</style>
 
                 <div className="no-print" style={navOverlay}>
-                    <button onClick={() => window.print()} style={primaryAction}>🖨️ GÉNÉRER LE RAPPORT PDF</button>
+                    <button onClick={() => window.print()} style={primaryAction}>🖨️ Imprimer</button>
                     <button onClick={() => window.location.href='/client/dashboard'} style={secondaryAction}>RETOUR ACCUEIL</button>
                 </div>
 

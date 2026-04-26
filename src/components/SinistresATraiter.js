@@ -165,7 +165,7 @@ const SinistresATraiter = () => {
 
 // --- DESIGN SYSTEM MIS À JOUR ---
 const layout = { display: 'flex', backgroundColor: '#F8FAFC', minHeight: '100vh' };
-const mainContent = { flex: 1, padding: '40px', marginLeft: '5px' };
+const mainContent = { flex: 1, padding: '40px', marginLeft: '250px' };
 const headerContainer = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' };
 const mainTitle = { fontSize: '28px', fontWeight: '800', color: '#1E293B', margin: 0 };
 const subTitle = { color: '#64748B', fontSize: '14px', marginTop: '4px' };

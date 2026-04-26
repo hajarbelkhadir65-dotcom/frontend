@@ -165,7 +165,7 @@ const DetailsSinistre = () => {
 
 // --- STYLES (Conservés selon vos maquettes) ---
 const pageContainer = { display: 'flex', backgroundColor: '#F5F7FA', minHeight: '100vh' };
-const mainContent = { flex: 1, padding: '30px 40px', marginLeft: '5px' };
+const mainContent = { flex: 1, padding: '30px 40px', marginLeft: '250px' };
 const headerTop = { display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '30px' };
 const headerTitles = { flex: 1 };
 const mainTitle = { fontSize: '26px', fontWeight: '800', color: '#1E293B', margin: 0 };

@@ -174,7 +174,7 @@ const DetailsSinistre = () => {
 
 // --- STYLES ---
 const pageContainer = { display: 'flex', backgroundColor: '#F8FAFC', minHeight: '100vh' };
-const mainContent = { flex: 1, padding: '30px', marginLeft: '6px' }; 
+const mainContent = { flex: 1, padding: '30px', marginLeft: '20px' };
 const backLink = { display: 'flex', alignItems: 'center', gap: '8px', color: '#64748B', textDecoration: 'none', fontSize: '14px', fontWeight: '600', marginBottom: '20px', width: 'fit-content' };
 const header = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' };
 const title = { fontSize: '24px', fontWeight: '800', color: '#1E293B', margin: 0 };

@@ -37,6 +37,7 @@ const EmployeDashboard = () => {
     // --- RÉCUPÉRATION DES DONNÉES ---
     const fetchData = async () => {
         try {
+            setLoading(true);
             const [statsRes, listRes] = await Promise.all([
                 api.get('/employe/stats'),
                 api.get('/employe/sinistres') 
@@ -44,9 +45,9 @@ const EmployeDashboard = () => {
             
             setStats(statsRes.data);
             setFilesToVerify(listRes.data);
-            setLoading(false);
         } catch (error) {
             console.error("Erreur API:", error);
+        } finally {
             setLoading(false);
         }
     };
@@ -55,32 +56,23 @@ const EmployeDashboard = () => {
         fetchData();
     }, []);
 
-    // --- LOGIQUE DE FILTRAGE MISE À JOUR ---
+    // --- LOGIQUE DE FILTRAGE ---
     const filteredFiles = filesToVerify.filter(file => {
         const name = file.client?.name || "";
         const matchesSearch = name.toLowerCase().includes(searchTerm.toLowerCase());
         const statusDb = file.statut?.toLowerCase() || "";
 
         if (filterStatus === "Tous") return matchesSearch;
-        if (filterStatus === "En attente") {
-        return matchesSearch && (statusDb === "en attente" || statusDb === "en_attente" || statusDb === "pending");
-    }
-        // Comparaison avec les statuts de la base de données
-        if (filterStatus === "En cours") {
-            return matchesSearch && (statusDb === "en cours" || statusDb === "en_cours");
-        }
-        if (filterStatus === "Approuvé") {
-            return matchesSearch && (statusDb === "valide" || statusDb === "approuvé");
-        }
-        if (filterStatus === "Rejeté") {
-            return matchesSearch && (statusDb === "rejete" || statusDb === "rejeté");
-        }
-        // AJOUT : Filtrage pour le statut Terminé
-        if (filterStatus === "Terminé") {
-            return matchesSearch && (statusDb === "termine" || statusDb === "terminé" || statusDb === "cloturé");
-        }
         
-        return matchesSearch;
+        const statusMap = {
+            "En attente": ["en attente", "en_attente", "pending"],
+            "En cours": ["en cours", "en_cours"],
+            "Approuvé": ["valide", "approuvé", "validé"],
+            "Rejeté": ["rejete", "rejeté"],
+            "Terminé": ["termine", "terminé", "cloturé", "clôturé"]
+        };
+
+        return matchesSearch && statusMap[filterStatus]?.includes(statusDb);
     });
 
     if (loading) return <div style={loadingOverlay}>Chargement de l'espace employé...</div>;
@@ -95,10 +87,9 @@ const EmployeDashboard = () => {
                         <h1 style={mainTitle}>Espace Employé</h1>
                         <p style={subTitle}>Gérez les sinistres et suivez les dossiers clients</p>
                     </div>
-                    <button style={btnNewAction} onClick={() => fetchData()}><FaPlus /> Actualiser</button>
+                    <button style={btnNewAction} onClick={fetchData}><FaPlus /> Actualiser</button>
                 </header>
 
-                {/* GRILLE DE STATISTIQUES */}
                 <div style={statsGrid}>
                     <StatCard icon={<FaExclamationTriangle color="#0056A6"/>} label="Sinistres à traiter" value={stats.sinistres_a_traiter} sub="Action requise" />
                     <StatCard icon={<FaUserCheck color="#0056A6"/>} label="Clients actifs" value={stats.clients_actifs} sub="Dossiers ouverts" />
@@ -131,7 +122,6 @@ const EmployeDashboard = () => {
                                     <option value="En cours">En cours</option>
                                     <option value="Approuvé">Valide</option>
                                     <option value="Rejeté">Rejeté</option>
-                                    {/* AJOUT : Option Terminé dans le select */}
                                     <option value="Terminé">Terminé / Clôturé</option>
                                 </select>
                             </div>
@@ -168,20 +158,21 @@ const EmployeDashboard = () => {
     );
 };
 
-// --- STYLES DYNAMIQUES POUR BADGES MIS À JOUR ---
+// --- STYLES ---
+
 const statusBadgeStyle = (statut) => {
     const s = statut?.toLowerCase();
     let bg = '#F1F5F9';
     let color = '#64748B';
 
     if (s === 'en attente' || s === 'en_attente' || s === 'pending') { 
-        bg = '#FEF3C7'; // Jaune/Orange clair
+        bg = '#FEF3C7';
         color = '#92400E'; 
     }
-    else if (s === 'valide' || s === 'approuvé') { bg = '#DCFCE7'; color = '#166534'; }
+    else if (s === 'valide' || s === 'approuvé' || s === 'validé') { bg = '#DCFCE7'; color = '#166534'; }
     else if (s === 'en cours' || s === 'en_cours') { bg = '#DBEAFE'; color = '#1E40AF'; }
     else if (s === 'rejete' || s === 'rejeté') { bg = '#FEE2E2'; color = '#991B1B'; }
-    else if (s === 'termine' || s === 'terminé') { bg = '#E2E8F0'; color = '#475569'; }
+    else if (s === 'termine' || s === 'terminé' || s === 'cloturé') { bg = '#E2E8F0'; color = '#475569'; }
 
     return {
         marginLeft: 'auto',
@@ -195,9 +186,8 @@ const statusBadgeStyle = (statut) => {
     };
 };
 
-// ... (Le reste des styles reste identique au code fourni)
 const pageContainer = { display: 'flex', backgroundColor: '#F8FAFC', minHeight: '100vh' };
-const mainContent = { flex: 1, marginLeft: '10px', padding: '40px' };
+const mainContent = { flex: 1, marginLeft: '280px', padding: '40px' };
 const loadingOverlay = { display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', color: '#64748B' };
 const headerSection = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' };
 const mainTitle = { fontSize: '26px', fontWeight: '800', color: '#1E293B', margin: 0 };

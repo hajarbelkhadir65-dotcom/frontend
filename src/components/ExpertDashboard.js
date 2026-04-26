@@ -14,16 +14,20 @@ const ExpertDashboard = () => {
     const navigate = useNavigate();
 
     useEffect(() => {
-        api.get('expert/sinistres')
-            .then(res => {
-                setMyAssignments(res.data);
-                setLoading(false);
-            })
-            .catch(err => {
-                console.error("Erreur API:", err);
-                setLoading(false);
-            });
-    }, []);
+    api.get('expert/sinistres')
+        .then(res => {
+            // Vérification : si res.data est le tableau, on le prend. 
+            // Si c'est un objet contenant le tableau, adaptez (ex: res.data.sinistres)
+            const data = Array.isArray(res.data) ? res.data : (res.data.data || []);
+            setMyAssignments(data);
+            setLoading(false);
+        })
+        .catch(err => {
+            console.error("Erreur API:", err);
+            setMyAssignments([]); // On remet un tableau vide en cas d'erreur
+            setLoading(false);
+        });
+}, []);
 
     const filteredMissions = myAssignments.filter((job) => {
         const search = searchTerm.toLowerCase();
@@ -158,9 +162,8 @@ const ExpertDashboard = () => {
 
 // ... gardez vos styles identiques à votre code d'origine ...
 const styles = {
-    pageContainer: { display: 'flex', backgroundColor: '#f1f5f9', minHeight: '100vh' },
-    mainContent: { flex: 1, marginLeft: '8px', padding: '40px' }, // Ajusté pour ne pas chevaucher la sidebar
-    contentWrapper: { maxWidth: '1200px', margin: '0 auto' },
+pageContainer: { display: 'flex', backgroundColor: '#f1f5f9', minHeight: '100vh' },
+    mainContent: { flex: 1, marginLeft: '280px', padding: '40px' }, // Correspond à la largeur de la
     header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', backgroundColor: 'white', padding: '25px', borderRadius: '20px', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' },
     mainTitle: { fontSize: '26px', color: '#1e293b', fontWeight: '800', margin: 0 },
     subTitle: { color: '#64748b', fontSize: '14px', marginTop: '5px' },
