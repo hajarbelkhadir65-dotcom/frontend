@@ -7,6 +7,8 @@ import Register from './components/Register';
 import Login from './components/Login';
 import Chatbot from './components/Chatbot';
 import Sidebar from './components/Sidebar';
+import Prevention from './components/Prevention';
+import Contact from './components/Contact';
 
 import Dashboard from './components/Dashboard';
 import AdminDashboard from './components/AdminDashboard';
@@ -86,7 +88,9 @@ function App() {
         {/* PUBLIC */}
         <Route path="/" element={<><Navbar /><Accueil /></>} />
         <Route path="/login" element={<><Navbar /><Login /></>} />
-        {/* La route /register est supprimée : seul l'admin peut créer des comptes employé/expert */}
+        <Route path="/register" element={<><Navbar /><Register /></>} />
+<Route path="/prevention" element={<><Navbar /><Prevention /></>} />
+        <Route path="/contact" element={<><Navbar /><Contact /></>} />
 
         {/* ========================== CLIENT ========================== */}
         <Route path="/client/dashboard" element={
