@@ -4,8 +4,10 @@ import api from '../api/axios';
 import Sidebar from './Sidebar';
 import { 
     FaArrowLeft, FaDownload, FaInfoCircle, FaMapMarkerAlt, 
-    FaCalendarAlt, FaClock, FaMap, FaFileImage 
+    FaCalendarAlt, FaClock, FaMap, FaFileImage, FaTrash 
 } from 'react-icons/fa';
+
+const baseURL = api.defaults.baseURL.replace('/api', '') + '/'; // Dynamic base for images
 
 const DetailsSinistre = () => {
     const { id } = useParams();
@@ -38,6 +40,18 @@ const DetailsSinistre = () => {
             link.click();
             link.remove();
         } catch (error) { console.error("Erreur PDF:", error); }
+    };
+
+    const handleDelete = async () => {
+        if (!window.confirm("Êtes-vous sûr de vouloir supprimer ce sinistre ? Cette action est irréversible.")) return;
+        try {
+            await api.delete(`/sinistres/${id}`);
+            alert("Sinistre supprimé avec succès.");
+            navigate('/client/mes-sinistres');
+        } catch (error) {
+            console.error("Erreur suppression:", error);
+            alert("Erreur lors de la suppression du sinistre.");
+        }
     };
 
     if (loading || !sinistre) return <div style={loadingText}>Chargement du dossier en cours...</div>;
@@ -123,8 +137,8 @@ const DetailsSinistre = () => {
                                                 <div style={docNameText}>Photo des dégâts #{i+1}</div>
                                                 <div style={docSizeText}>JPG • Image</div>
                                             </div>
-                                            <a 
-                                                href={`http://localhost:8000/storage/${p.path}`} 
+                                                <a 
+                                                href={`${baseURL}storage/${p.path}`} 
                                                 target="_blank" 
                                                 rel="noreferrer" 
                                                 style={viewBtn}
@@ -151,9 +165,19 @@ const DetailsSinistre = () => {
                             </div>
                         </div>
 
+                        <div style={actionCard}>
+                            <h3 style={sectionTitle}>Actions</h3>
+                            <button style={btnEdit} onClick={() => navigate(`/client/modifier-sinistre/${id}`)}>
+                                ✏️ Modifier la déclaration
+                            </button>
+                            <button style={btnDelete} onClick={handleDelete}>
+                                <FaTrash /> Supprimer le sinistre
+                            </button>
+                        </div>
+
                         <div style={helpCard}>
                             <h3 style={helpTitle}>Besoin d'aide ?</h3>
-                            <p style={helpText}>Si vous souhaitez modifier votre déclaration, veuillez contacter un agent.</p>
+                            <p style={helpText}>Vous pouvez modifier votre déclaration à tout moment ou contacter notre support.</p>
                             <button style={btnHelp} onClick={() => navigate('/client/contact')}>Contacter le support</button>
                         </div>
                     </div>
@@ -203,5 +227,8 @@ const helpTitle = { margin: '0 0 12px 0', fontSize: '18px', fontWeight: '700' };
 const helpText = { fontSize: '13px', opacity: 0.9, marginBottom: '25px', lineHeight: '1.5' };
 const btnHelp = { width: '100%', padding: '12px', borderRadius: '10px', border: 'none', backgroundColor: 'white', color: '#0056A6', fontWeight: '700', cursor: 'pointer' };
 const loadingText = { textAlign: 'center', marginTop: '100px', fontSize: '16px', color: '#64748B' };
+const actionCard = { backgroundColor: 'white', padding: '30px', borderRadius: '16px', border: '1px solid #F1F5F9', display: 'flex', flexDirection: 'column', gap: '15px' };
+const btnEdit = { width: '100%', padding: '12px', borderRadius: '10px', border: '2px solid #0056A6', backgroundColor: 'white', color: '#0056A6', fontWeight: '700', cursor: 'pointer', fontSize: '14px' };
+const btnDelete = { width: '100%', padding: '12px', borderRadius: '10px', border: '2px solid #EF4444', backgroundColor: 'white', color: '#EF4444', fontWeight: '700', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' };
 
 export default DetailsSinistre;

@@ -43,12 +43,21 @@ const MesSinistres = () => {
     const selectedFilter = statusFilter.toLowerCase();
 
     // 2. Logique de correspondance (Mapping)
-    const matchesStatus = 
-        statusFilter === "Tous les statuts" || 
-        currentStatut === selectedFilter ||
-        (selectedFilter === "rejeté" && currentStatut === "rejete") || // Ajout du mapping pour rejeté
+    const matchesStatus =
+        statusFilter === "Tous les statuts" ||
+        // mapping UI -> DB (tous les statuts en minuscule dans la DB)
+        (selectedFilter === "en cours" && currentStatut === "en_cours") ||
+        (selectedFilter === "en attente" && currentStatut === "en_attente") ||
+        (selectedFilter === "approuvé" && currentStatut === "valide") ||
+        (selectedFilter === "validé" && currentStatut === "valide") ||
+        (selectedFilter === "rejete" && currentStatut === "rejete") ||
+        (selectedFilter === "rejeté" && currentStatut === "rejete") ||
         (selectedFilter === "clôturé" && currentStatut === "termine") ||
-        (selectedFilter === "approuvé" && currentStatut === "valide");
+        (selectedFilter === "clôturé" && currentStatut === "termine") ||
+        (selectedFilter === "terminé" && currentStatut === "termine") ||
+        (selectedFilter === "termine" && currentStatut === "termine") ||
+        (selectedFilter === currentStatut);
+
 
     return matchesStatus;
 });

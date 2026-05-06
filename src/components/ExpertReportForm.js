@@ -8,6 +8,8 @@ import {
     FaCheckCircle, FaProjectDiagram
 } from 'react-icons/fa';
 
+const baseURL = api.defaults.baseURL.replace('/api', '') + '/'; // Dynamic base for images
+
 const ExpertReportForm = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -149,7 +151,7 @@ const ExpertReportForm = () => {
                             <h3 style={styles.cardTitle}><FaCamera color="#3b82f6"/> Photos du Client</h3>
                             <div style={styles.photoGrid}>
                                 {sinistre?.photos?.map((p, i) => {
-                                    const imgUrl = `http://localhost:8000/storage/${p.path}`;
+                                    const imgUrl = `${baseURL}storage/${p.path}`;
                                     return (
                                         <div key={i} style={styles.photoBox}>
                                             <img src={imgUrl} style={styles.imgThumb} alt="" />

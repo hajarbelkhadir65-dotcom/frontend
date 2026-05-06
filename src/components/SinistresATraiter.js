@@ -17,7 +17,7 @@ const SinistresATraiter = () => {
     const fetchData = async () => {
         setLoading(true);
         try {
-            const res = await api.get('employe/sinistres');
+            const res = await api.get('employe/sinistres-a-assigner');
             setSinistres(res.data);
             setLoading(false);
         } catch (err) {

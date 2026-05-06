@@ -40,7 +40,7 @@ const EmployeDashboard = () => {
             setLoading(true);
             const [statsRes, listRes] = await Promise.all([
                 api.get('/employe/stats'),
-                api.get('/employe/sinistres') 
+                api.get('/employe/sinistres-a-assigner') 
             ]);
             
             setStats(statsRes.data);

@@ -13,10 +13,13 @@ const DetailsSinistre = () => {
     const [sinistre, setSinistre] = useState(null);
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    
-    // État pour gérer la photo agrandie
-    const [selectedPhoto, setSelectedPhoto] = useState(null);
+    const [experts, setExperts] = useState([]);
+    const [selectedExpert, setSelectedExpert] = useState(null);
+    const [assignLoading, setAssignLoading] = useState(false);
+const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const baseURL = api.defaults.baseURL.replace('/api', '') + '/'; // Dynamic base for images
 
+    // 1. Charger les détails du sinistre
     useEffect(() => {
         const fetchDetails = async () => {
             try {
@@ -31,15 +34,25 @@ const DetailsSinistre = () => {
         fetchDetails();
     }, [id]);
 
+    // 2. Charger la liste des experts (Vérifiez bien cette route sur votre API)
+    useEffect(() => {
+        const fetchExperts = async () => {
+            try {
+                const res = await api.get('/employe/experts');
+                setExperts(res.data);
+            } catch (err) {
+                console.error("Erreur liste experts:", err);
+            }
+        };
+        fetchExperts();
+    }, []);
+
+    // 3. Gérer le changement de statut (Valider / Rejeter)
     const handleTraitement = async (nouveauStatut) => {
         if (!window.confirm(`Voulez-vous vraiment passer ce dossier en statut "${nouveauStatut}" ?`)) return;
-
         setIsSubmitting(true);
         try {
-            await api.put(`employe/sinistre/${id}/statut`, {
-                statut: nouveauStatut
-            });
-            
+            await api.put(`employe/sinistre/${id}/statut`, { statut: nouveauStatut });
             setSinistre({ ...sinistre, statut: nouveauStatut });
             alert("Statut mis à jour avec succès !");
         } catch (err) {
@@ -50,11 +63,34 @@ const DetailsSinistre = () => {
         }
     };
 
+    // 4. Assigner un expert
+    const handleAssignExpert = () => {
+        if (!selectedExpert) return;
+        
+        const expertName = experts.find(e => e.id === selectedExpert)?.name || 'Inconnu';
+        if (!window.confirm(`Assigner ce sinistre à l'expert "${expertName}" ?`)) return;
+        
+        setAssignLoading(true);
+        api.put(`/employe/sinistres/${id}/assign-expert`, {
+            expert_id: selectedExpert
+        }).then(async (response) => {
+            // Rafraîchir les données après assignation
+            const res = await api.get(`employe/sinistre/${id}`);
+            setSinistre(res.data);
+            setSelectedExpert(null);
+            alert("Expert assigné avec succès !");
+        }).catch((err) => {
+            console.error("Erreur assignation:", err);
+            alert("Erreur lors de l'assignation de l'expert.");
+        }).finally(() => {
+            setAssignLoading(false);
+        });
+    };
+
+    // 5. Télécharger le PDF
     const handleDownloadPDF = async () => {
         try {
-            const response = await api.get(`employe/sinistre/${id}/export-pdf`, {
-                responseType: 'blob', 
-            });
+            const response = await api.get(`employe/sinistre/${id}/export-pdf`, { responseType: 'blob' });
             const url = window.URL.createObjectURL(new Blob([response.data]));
             const link = document.createElement('a');
             link.href = url;
@@ -62,7 +98,6 @@ const DetailsSinistre = () => {
             document.body.appendChild(link);
             link.click();
             link.remove();
-            window.URL.revokeObjectURL(url);
         } catch (err) {
             console.error("Erreur PDF:", err);
             alert("Impossible de générer le PDF.");
@@ -75,96 +110,116 @@ const DetailsSinistre = () => {
     return (
         <div style={pageContainer}>
             <Sidebar role="employe" />
-            
             <main style={mainContent}>
-                <Link to="/employe/dashboard" style={backLink}>
-                    <FaArrowLeft /> Retour au tableau de bord
-                </Link>
-
+                <Link to="/employe/dashboard" style={backLink}><FaArrowLeft /> Retour au tableau de bord</Link>
+                
                 <header style={header}>
                     <div>
                         <h2 style={title}>Dossier SIN-2026-00{sinistre.id}</h2>
-                        <span style={statusBadge(sinistre.statut)}>{sinistre.statut || 'En cours'}</span>
+                        <span style={statusBadge(sinistre.statut)}>{sinistre.statut || 'En attente'}</span>
                     </div>
                     <button onClick={handleDownloadPDF} style={btnDownload}>
-                        <FaFileDownload /> Télécharger la Fiche (PDF)
+                        <FaFileDownload /> Télécharger PDF
                     </button>
                 </header>
 
                 <div style={contentGrid}>
                     <div style={infoColumn}>
+                        {/* Section Client */}
                         <section style={card}>
                             <h3 style={sectionTitle}><FaUser /> Informations Client</h3>
-                            <p style={dataLine}><strong>Nom :</strong> {sinistre.client?.name || 'Inconnu'}</p>
-                            <p style={dataLine}><strong>N° Police :</strong> {sinistre.client?.num_police || 'Non renseigné'}</p>
-                            <p style={dataLine}><strong>Téléphone :</strong> {sinistre.client?.telephone || sinistre.client?.phone || 'Non renseigné'}</p>
+                            <p style={dataLine}><strong>Nom :</strong> {sinistre.client?.name || 'Non renseigné'}</p>
                             <p style={dataLine}><strong>Email :</strong> {sinistre.client?.email}</p>
+                            <p style={dataLine}><strong>Téléphone :</strong> {sinistre.client?.phone || 'Non renseigné'}</p>
                         </section>
 
+                        {/* Section Action / Assignation */}
                         <section style={card}>
-                            <h3 style={sectionTitle}>⚙️ Traitement du dossier</h3>
-                            <div style={btnActionGrid}>
-                                <button onClick={() => handleTraitement('en cours')} disabled={isSubmitting || sinistre.statut === 'en cours'} style={btnEnCours}>
-                                    <FaClock /> En cours
-                                </button>
-                                <button onClick={() => handleTraitement('valide')} disabled={isSubmitting || sinistre.statut === 'valide'} style={btnApprove}>
-                                    <FaCheckCircle /> Valider
-                                </button>
-                                <button onClick={() => handleTraitement('rejete')} disabled={isSubmitting || sinistre.statut === 'rejete'} style={btnReject}>
-                                    <FaTimesCircle /> Rejeter
-                                </button>
-                                <button onClick={() => handleTraitement('termine')} disabled={isSubmitting || sinistre.statut === 'termine'} style={btnTermine}>
-                                    <FaFlagCheckered /> Terminé
-                                </button>
-                            </div>
+                            <h3 style={sectionTitle}>⚙️ Action sur le dossier</h3>
+                            {sinistre.statut?.toLowerCase() === 'en_attente' ? (
+                                <div style={expertAssignContainer}>
+
+                                    <label style={{fontSize: '13px', marginBottom: '5px', display: 'block'}}>Choisir un expert :</label>
+                                    <select 
+                                        value={selectedExpert || ''} 
+                                        onChange={(e) => setSelectedExpert(Number(e.target.value))}
+                                        style={expertSelect}
+                                    >
+                                        <option value="">-- Sélectionner --</option>
+                                        {experts.map(expert => (
+                                            <option key={expert.id} value={expert.id}>{expert.name}</option>
+                                        ))}
+                                    </select>
+                                    <button 
+                                        onClick={handleAssignExpert} 
+                                        disabled={!selectedExpert || assignLoading} 
+                                        style={btnAssign}
+                                    >
+                                        {assignLoading ? 'Assignation...' : 'Confirmer l\'expert'}
+                                    </button>
+                                </div>
+                            ) : (
+                                <div style={btnActionGrid}>
+                                    <button onClick={() => handleTraitement('termine')} disabled={isSubmitting} style={btnApprove}>
+                                        <FaCheckCircle /> Terminé
+                                    </button>
+                                    <button onClick={() => handleTraitement('rejete')} disabled={isSubmitting} style={btnReject}>
+                                        <FaTimesCircle /> Rejeter
+                                    </button>
+                                </div>
+                            )}
                         </section>
 
+                        {/* Détails Accident */}
                         <section style={card}>
-                            <h3 style={sectionTitle}><FaCarCrash /> Détails du Sinistre</h3>
-                            <p style={dataLine}><FaCalendarAlt /> <strong>Date :</strong> {sinistre.date_accident}</p>
-                            <p style={dataLine}><FaMapMarkerAlt /> <strong>Lieu :</strong> {sinistre.ville} ({sinistre.lieu_precis || 'Lieu non précisé'})</p>
-                            <p style={dataLine}><strong>Type :</strong> {sinistre.type_accident}</p>
+                            <h3 style={sectionTitle}><FaCarCrash /> Détails</h3>
+                            <p style={dataLine}><FaCalendarAlt /> {sinistre.date_accident}</p>
+                            <p style={dataLine}><FaMapMarkerAlt /> {sinistre.ville}</p>
                             <div style={descriptionBox}>
                                 <strong>Description :</strong>
-                                <p style={{marginTop: '5px', lineHeight: '1.5'}}>{sinistre.description || 'Aucune description fournie.'}</p>
+                                <p>{sinistre.description || 'Aucune description.'}</p>
                             </div>
                         </section>
                     </div>
 
+                    {/* Colonne Photos */}
                     <div style={photoColumn}>
-                        <h3 style={sectionTitle}>Photos de preuve (Cliquez pour agrandir)</h3>
+                        <h3 style={sectionTitle}><FaSearchPlus /> Photos de preuve</h3>
                         <div style={photoGrid}>
                             {sinistre.photos && sinistre.photos.length > 0 ? (
                                 sinistre.photos.map((photo, index) => (
                                     <div 
                                         key={index} 
-                                        style={photoWrapper}
-                                        onClick={() => setSelectedPhoto(`http://127.0.0.1:8000/storage/${photo.path}`)}
+                                        style={photoWrapper} 
+                                    onClick={() => setSelectedPhoto(`${baseURL}storage/${photo.path}`)}
                                     >
                                         <img 
-                                            src={`http://127.0.0.1:8000/storage/${photo.path}`} 
-                                            alt="Preuve" 
-                                            style={imgStyle} 
+                                            src={`${baseURL}storage/${photo.path}`} 
+                                            alt={`Preuve ${index}`} 
+                                            style={imgStyle}
+                                            onError={(e) => {
+                                              console.error('Image failed to load:', `${baseURL}storage/${photo.path}`);
+                                              e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjBmMGYwIi8+PHRleHQgeD0iNTAlIiB5PSI5MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk0YTNiOCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+SW1hZ2UgaW5kaXNwb25pYmxlPC90ZXh0Pjwvc3ZnPg==';
+                                              e.target.style.objectPosition = 'center';
+                                            }}
+                                            onLoad={() => console.log('Image loaded:', `${baseURL}storage/${photo.path}`)}
                                         />
-                                        <div style={imgOverlay}>
-                                            <FaSearchPlus /> Photo {index + 1}
-                                        </div>
                                     </div>
                                 ))
                             ) : (
-                                <p style={noPhoto}>Aucune photo jointe au dossier.</p>
+                                <p style={{color: '#94A3B8'}}>Aucune photo jointe.</p>
                             )}
                         </div>
                     </div>
                 </div>
             </main>
 
-            {/* MODAL POUR L'AFFICHAGE EN GRAND */}
+            {/* Modal de zoom photo */}
             {selectedPhoto && (
                 <div style={modalOverlay} onClick={() => setSelectedPhoto(null)}>
                     <div style={modalContent} onClick={(e) => e.stopPropagation()}>
                         <button style={closeBtn} onClick={() => setSelectedPhoto(null)}>×</button>
-                        <img src={selectedPhoto} alt="Zoom" style={fullImg} />
+                        <img src={selectedPhoto} alt="Agrandissement" style={fullImg} />
                     </div>
                 </div>
             )}
@@ -172,75 +227,50 @@ const DetailsSinistre = () => {
     );
 };
 
-// --- STYLES ---
+// --- STYLES CSS-in-JS ---
 const pageContainer = { display: 'flex', backgroundColor: '#F8FAFC', minHeight: '100vh' };
-const mainContent = { flex: 1, padding: '30px', marginLeft: '20px' };
-const backLink = { display: 'flex', alignItems: 'center', gap: '8px', color: '#64748B', textDecoration: 'none', fontSize: '14px', fontWeight: '600', marginBottom: '20px', width: 'fit-content' };
+const mainContent = { flex: 1, padding: '30px' };
+const backLink = { display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: '#64748B', marginBottom: '20px', fontWeight: '600' };
 const header = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' };
 const title = { fontSize: '24px', fontWeight: '800', color: '#1E293B', margin: 0 };
-const btnDownload = { backgroundColor: '#0056A6', color: 'white', border: 'none', padding: '12px 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '10px' };
+const btnDownload = { backgroundColor: '#0056A6', color: 'white', padding: '10px 20px', borderRadius: '8px', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold' };
 const contentGrid = { display: 'grid', gridTemplateColumns: '400px 1fr', gap: '25px' };
 const infoColumn = { display: 'flex', flexDirection: 'column', gap: '20px' };
 const card = { backgroundColor: 'white', padding: '20px', borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' };
-const sectionTitle = { fontSize: '16px', fontWeight: '700', color: '#0056A6', borderBottom: '1px solid #F1F5F9', paddingBottom: '10px', marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' };
+const sectionTitle = { fontSize: '16px', color: '#0056A6', borderBottom: '1px solid #F1F5F9', paddingBottom: '10px', marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' };
 const dataLine = { margin: '10px 0', fontSize: '14px', color: '#334155' };
-const descriptionBox = { marginTop: '15px', padding: '15px', backgroundColor: '#F8FAFC', borderRadius: '8px', fontSize: '14px', color: '#475569' };
+const descriptionBox = { marginTop: '15px', padding: '12px', backgroundColor: '#F8FAFC', borderRadius: '8px', fontSize: '13px' };
 const photoColumn = { backgroundColor: 'white', padding: '25px', borderRadius: '12px', border: '1px solid #E2E8F0' };
-const photoGrid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '15px' };
-
-const photoWrapper = { 
-    position: 'relative', 
-    borderRadius: '10px', 
-    overflow: 'hidden', 
-    border: '1px solid #E2E8F0', 
-    height: '220px',
-    cursor: 'zoom-in',
-    transition: 'all 0.3s ease'
-};
-
+const photoGrid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '15px' };
+const photoWrapper = { borderRadius: '10px', overflow: 'hidden', height: '180px', cursor: 'zoom-in', border: '1px solid #E2E8F0' };
 const imgStyle = { width: '100%', height: '100%', objectFit: 'cover' };
-const imgOverlay = { 
-    position: 'absolute', bottom: 0, width: '100%', 
-    backgroundColor: 'rgba(0,0,0,0.6)', color: 'white', 
-    padding: '8px', fontSize: '12px', textAlign: 'center',
-    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
-};
-
 const btnActionGrid = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' };
-const btnBase = { padding: '12px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '13px' };
-
-const btnEnCours = { ...btnBase, backgroundColor: '#64748B', color: 'white' };
-const btnApprove = { ...btnBase, backgroundColor: '#10B981', color: 'white' };
-const btnReject = { ...btnBase, backgroundColor: '#EF4444', color: 'white' };
-const btnTermine = { ...btnBase, backgroundColor: '#0056A6', color: 'white' };
-
-// --- STYLES MODAL ---
-const modalOverlay = {
-    position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh',
-    backgroundColor: 'rgba(0, 0, 0, 0.9)', display: 'flex',
-    justifyContent: 'center', alignItems: 'center', zIndex: 2000, cursor: 'zoom-out'
-};
+const expertAssignContainer = { backgroundColor: '#F1F5F9', padding: '15px', borderRadius: '8px' };
+const expertSelect = { width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #CBD5E1', marginBottom: '10px' };
+const btnAssign = { width: '100%', backgroundColor: '#10B981', color: 'white', padding: '10px', borderRadius: '6px', border: 'none', cursor: 'pointer', fontWeight: 'bold' };
+const btnApprove = { backgroundColor: '#10B981', color: 'white', border: 'none', padding: '12px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' };
+const btnReject = { backgroundColor: '#EF4444', color: 'white', border: 'none', padding: '12px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' };
+const modalOverlay = { position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.85)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 };
 const modalContent = { position: 'relative', maxWidth: '90%', maxHeight: '90%' };
-const fullImg = { maxWidth: '100%', maxHeight: '85vh', borderRadius: '5px', cursor: 'default' };
-const closeBtn = {
-    position: 'absolute', top: '-50px', right: '0', background: 'none',
-    border: 'none', color: 'white', fontSize: '40px', cursor: 'pointer'
-};
+const fullImg = { maxWidth: '100%', maxHeight: '80vh', borderRadius: '8px' };
+const closeBtn = { position: 'absolute', top: '-40px', right: '0', background: 'none', border: 'none', color: 'white', fontSize: '30px', cursor: 'pointer' };
+const loader = { textAlign: 'center', marginTop: '100px', fontSize: '18px', color: '#64748B' };
 
 const statusBadge = (statut) => {
-    let colors = { bg: '#FEF3C7', text: '#92400E' }; 
-    if (statut === 'valide') colors = { bg: '#DCFCE7', text: '#166534' };
-    if (statut === 'rejete') colors = { bg: '#FEE2E2', text: '#991B1B' };
-    if (statut === 'termine') colors = { bg: '#DBEAFE', text: '#1E40AF' };
+    const s = statut?.toLowerCase();
+    let bg = '#F1F5F9', text = '#475569';
+
+    if (s === 'en_attente') { bg = '#FFEDD5'; text = '#9A3412'; }
+    else if (s === 'en_cours') { bg = '#DBEAFE'; text = '#1E40AF'; }
+    else if (s === 'valide') { bg = '#DCFCE7'; text = '#166534'; }
+    else if (s === 'rejete') { bg = '#FEE2E2'; text = '#991B1B'; }
+    else if (s === 'termine') { bg = '#E2E8F0'; text = '#475569'; }
 
     return {
-        display: 'inline-block', marginTop: '8px', padding: '4px 12px',
-        backgroundColor: colors.bg, color: colors.text,
-        borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', textTransform: 'capitalize'
+
+        display: 'inline-block', padding: '4px 12px', backgroundColor: bg, color: text,
+        borderRadius: '20px', fontSize: '12px', fontWeight: 'bold', textTransform: 'capitalize', marginTop: '5px'
     };
 };
-
-const loader = { display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', color: '#64748B' };
-const noPhoto = { color: '#94A3B8', textAlign: 'center', gridColumn: '1 / -1', padding: '40px', border: '1px dashed #E2E8F0', borderRadius: '10px' };
 
 export default DetailsSinistre;
