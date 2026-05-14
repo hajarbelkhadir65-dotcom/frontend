@@ -116,7 +116,7 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
                 <header style={header}>
                     <div>
                         <h2 style={title}>Dossier SIN-2026-00{sinistre.id}</h2>
-                        <span style={statusBadge(sinistre.statut)}>{sinistre.statut || 'En attente'}</span>
+                        <span style={statusBadge(sinistre.statut)}>{sinistre.statut || 'en attente'}</span>
                     </div>
                     <button onClick={handleDownloadPDF} style={btnDownload}>
                         <FaFileDownload /> Télécharger PDF
@@ -130,13 +130,13 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
                             <h3 style={sectionTitle}><FaUser /> Informations Client</h3>
                             <p style={dataLine}><strong>Nom :</strong> {sinistre.client?.name || 'Non renseigné'}</p>
                             <p style={dataLine}><strong>Email :</strong> {sinistre.client?.email}</p>
-                            <p style={dataLine}><strong>Téléphone :</strong> {sinistre.client?.phone || 'Non renseigné'}</p>
+                            <p style={dataLine}><strong>Téléphone :</strong> {sinistre.client?.telephone || 'Non renseigné'}</p>
                         </section>
 
                         {/* Section Action / Assignation */}
                         <section style={card}>
                             <h3 style={sectionTitle}>⚙️ Action sur le dossier</h3>
-                            {sinistre.statut?.toLowerCase() === 'en_attente' ? (
+                            {sinistre.statut?.toLowerCase() === 'en attente' ? (
                                 <div style={expertAssignContainer}>
 
                                     <label style={{fontSize: '13px', marginBottom: '5px', display: 'block'}}>Choisir un expert :</label>

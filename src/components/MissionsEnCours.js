@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-    FaSearch, FaEdit, FaCar, FaHashtag, FaUser, 
+    FaSearch, FaEdit, FaCar, FaHashtag, 
     FaClock, FaExclamationTriangle, FaSpinner, FaTasks 
 } from 'react-icons/fa';
+
+// Remplacez par l'URL de votre backend Laravel
+const API_BASE_URL = 'http://localhost:8000'; 
 
 const MissionsEnCours = () => {
     const [missions, setMissions] = useState([]);
@@ -16,26 +19,52 @@ const MissionsEnCours = () => {
         const fetchMissions = async () => {
             try {
                 setLoading(true);
-                const response = await fetch('/api/expert/missions-en-cours');
-                if (!response.ok) throw new Error(`Erreur HTTP : ${response.status}`);
-                const data = await response.json();
-                setMissions(Array.isArray(data.data) ? data.data : []);
+                setError(null);
+
+                // Récupération du token (à adapter selon votre système de login)
+                const token = localStorage.getItem('token'); 
+
+                const response = await fetch(`${API_BASE_URL}/api/expert/missions-en-cours`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}` 
+                    }
+                });
+
+                if (!response.ok) {
+                    if (response.status === 401) throw new Error("Session expirée. Veuillez vous reconnecter.");
+                    throw new Error(`Erreur serveur : ${response.status}`);
+                }
+
+                const json = await response.json();
+                
+                // On s'assure que data.data existe et est un tableau
+                if (json.success && Array.isArray(json.data)) {
+                    setMissions(json.data);
+                } else {
+                    setMissions([]);
+                }
             } catch (err) {
-                setError("Impossible de charger les missions en cours.");
+                console.error("Erreur de chargement:", err);
+                setError(err.message || "Impossible de charger les missions.");
             } finally {
                 setLoading(false);
             }
         };
+
         fetchMissions();
     }, []);
 
+    // Filtrage dynamique
     const filteredMissions = missions.filter(m => {
         const term = searchTerm.toLowerCase();
         return (
             m.client?.name?.toLowerCase().includes(term) ||
-            m.client?.num_police?.toLowerCase().includes(term) ||
+            m.numero_sinistre?.toLowerCase().includes(term) ||
             m.vehicule?.toLowerCase().includes(term) ||
-            m.id?.toString().includes(searchTerm)
+            m.id?.toString().includes(term)
         );
     });
 
@@ -68,8 +97,9 @@ const MissionsEnCours = () => {
                     </div>
                 </div>
 
+                {/* Affichage de l'erreur si elle existe */}
                 {error && (
-                    <div style={{ ...docCard, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2', color: '#B91C1C', marginBottom: '20px' }}>
+                    <div style={errorBanner}>
                         <FaExclamationTriangle style={{ marginRight: '10px' }} /> {error}
                     </div>
                 )}
@@ -77,48 +107,53 @@ const MissionsEnCours = () => {
                 {/* List Section */}
                 <div style={sectionContainer}>
                     <div style={docGrid}>
-                        {filteredMissions.length > 0 ? filteredMissions.map((mission) => (
-                            <div key={mission.id} style={docCard}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                    <div>
-                                        <div style={cardHeader}>
-                                            <div style={statIconWrapper}>
-                                                <FaTasks color="#0056A6" />
+                        {filteredMissions.length > 0 ? (
+                            filteredMissions.map((mission) => (
+                                <div key={mission.id} style={docCard}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                        <div>
+                                            <div style={cardHeader}>
+                                                <div style={statIconWrapper}>
+                                                    <FaTasks color="#0056A6" />
+                                                </div>
+                                                <span style={idBadge}>Dossier #{mission.numero_sinistre || mission.id}</span>
                                             </div>
-                                            <span style={idBadge}>Dossier #{mission.id}</span>
+                                            
+                                            <div style={cardBody}>
+                                                <h3 style={clientName}>{mission.client?.nom || mission.client?.name || 'Client non spécifié'}</h3>
+                                                
+                                                <p style={dateText}>
+                                                    <FaHashtag size={10} /> N°Police : {mission.client?.num_police || '—'}
+                                                </p>
+                                            </div>
                                         </div>
-                                        
-                                        <div style={cardBody}>
-                                            <h3 style={clientName}>{mission.client?.name || 'Client Inconnu'}</h3>
-                                            <p style={incidentType}>
-                                                <FaCar size={12} style={{ marginRight: '5px' }} />
-                                                Véhicule : {mission.vehicule || 'N/A'}
-                                            </p>
+
+                                        <div style={{ textAlign: 'right' }}>
+                                            <div style={{ ...statLabel, color: '#0056A6', marginBottom: '5px' }}>
+                                                {mission.statut || 'Statut non renseigné'}
+                                            </div>
                                             <p style={dateText}>
-                                                <FaHashtag size={10} /> Police : {mission.client?.num_police || '—'}
+                                                Créé le : {mission.created_at ? new Date(mission.created_at).toLocaleDateString('fr-FR') : '—'}
                                             </p>
                                         </div>
                                     </div>
 
-                                    <div style={{ textAlign: 'right' }}>
-                                        <div style={{ ...statLabel, color: '#0056A6', marginBottom: '5px' }}>En attente</div>
-                                        <p style={dateText}>Créé le : {new Date(mission.created_at).toLocaleDateString()}</p>
+                                    <div style={actionGroup}>
+                                        <button 
+                                            style={btnDetails}
+                                            onClick={() => navigate(`/expert/modifier-rapport/${mission.id}`)}
+                                        >
+                                            <FaEdit style={{ marginRight: '8px' }} /> Rédiger le rapport
+                                        </button>
                                     </div>
                                 </div>
-
-                                <div style={actionGroup}>
-                                    <button 
-                                        style={btnDetails}
-                                        onClick={() => navigate(`/expert/modifier-rapport/${mission.id}`)}
-                                    >
-                                        <FaEdit style={{ marginRight: '8px' }} /> Modifier le rapport
-                                    </button>
+                            ))
+                        ) : (
+                            !error && (
+                                <div style={emptyState}>
+                                    <p>Aucune mission trouvée pour cette recherche.</p>
                                 </div>
-                            </div>
-                        )) : (
-                            <div style={emptyState}>
-                                <p>Aucune mission trouvée pour cette recherche.</p>
-                            </div>
+                            )
                         )}
                     </div>
                 </div>
@@ -132,7 +167,7 @@ const MissionsEnCours = () => {
     );
 };
 
-// --- STYLES (Copiés de votre EmployeDashboard) ---
+// --- STYLES ---
 const pageContainer = { display: 'flex', backgroundColor: '#F8FAFC', minHeight: '100vh' };
 const mainContent = { flex: 1, padding: '40px' };
 const loadingOverlay = { display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh', color: '#64748B' };
@@ -155,5 +190,15 @@ const actionGroup = { display: 'flex', justifyContent: 'flex-end', gap: '12px', 
 const btnDetails = { padding: '10px 20px', borderRadius: '10px', border: 'none', backgroundColor: '#0056A6', color: 'white', fontWeight: '700', cursor: 'pointer', fontSize: '13px', display: 'flex', alignItems: 'center' };
 const emptyState = { padding: '60px', textAlign: 'center', color: '#94A3B8', backgroundColor: 'white', borderRadius: '16px', border: '1px dashed #E2E8F0' };
 const statLabel = { fontSize: '13px', fontWeight: '600', color: '#64748B' };
+const errorBanner = { 
+    display: 'flex', 
+    alignItems: 'center', 
+    padding: '15px', 
+    borderRadius: '12px', 
+    border: '1px solid #FCA5A5', 
+    backgroundColor: '#FEF2F2', 
+    color: '#B91C1C', 
+    marginBottom: '20px' 
+};
 
-export default MissionsEnCours; 
+export default MissionsEnCours;

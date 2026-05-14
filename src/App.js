@@ -6,6 +6,8 @@ import Accueil from './components/Accueil';
 import Register from './components/Register';
 import Login from './components/Login';
 import Chatbot from './components/Chatbot';
+import AssistantPage from './pages/AssistantPage';
+
 import Sidebar from './components/Sidebar';
 import Prevention from './components/Prevention';
 import Contact from './components/Contact';
@@ -138,6 +140,13 @@ function App() {
             </DashboardLayout>
           </PrivateRoute>
         } />
+
+        <Route path="/client/assistant" element={
+          <PrivateRoute allowedRole="client">
+            <AssistantPage />
+          </PrivateRoute>
+        } />
+
 
         {/* ========================== ADMIN ========================== */}
         <Route path="/admin/dashboard" element={

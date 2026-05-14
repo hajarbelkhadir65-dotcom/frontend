@@ -141,7 +141,7 @@ const ExpertReportForm = () => {
             <main style={{ flex: 1, padding: '20px' }}>
                 <div style={styles.header}>
                     <button onClick={() => navigate(-1)} style={styles.backBtn}><FaArrowLeft /></button>
-                    <h2 style={{margin:0, fontSize: '20px'}}>Expertise : {sinistre?.numero_sinistre || '...'}</h2>
+                    <h2 style={{margin:0, fontSize: '20px'}}>Expertise : {sinistre.numero_sinistre ? `#${sinistre.numero_sinistre}` : `#${sinistre.id}` || '...'}</h2>
                 </div>
 
                 <div style={styles.mainLayout}>
@@ -150,7 +150,7 @@ const ExpertReportForm = () => {
                         <div style={styles.card}>
                             <h3 style={styles.cardTitle}><FaCamera color="#3b82f6"/> Photos du Client</h3>
                             <div style={styles.photoGrid}>
-                                {sinistre?.photos?.map((p, i) => {
+                                {(sinistre?.photos || sinistre?.photo || sinistre?.uploads || sinistre?.sinistre_photos || []).map((p, i) => {
                                     const imgUrl = `${baseURL}storage/${p.path}`;
                                     return (
                                         <div key={i} style={styles.photoBox}>

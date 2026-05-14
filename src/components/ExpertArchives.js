@@ -4,7 +4,7 @@ import Sidebar from './Sidebar';
 
 import { 
     FaFilePdf, FaEdit, FaTrash, FaSearch, FaCar, FaFileContract, 
-    FaUser, FaCalendarAlt, FaHashtag, FaFolderOpen, FaSpinner 
+    FaUser, FaCalendarAlt, FaHashtag, FaFolderOpen, FaSpinner ,FaPhone
 } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 
@@ -118,7 +118,8 @@ const ExpertArchives = () => {
                             <tr style={styles.tableHeader}>
                                 <th style={styles.th}><FaHashtag /> N° Dossier</th>
                                 <th style={styles.th}><FaUser /> Client</th>
-                                <th style={styles.th}><FaFileContract /> Police</th>
+                                <th style={styles.th}><FaPhone /> Téléphone</th>
+                                <th style={styles.th}><FaFileContract />N°Police</th>
                                 <th style={styles.th}><FaCar /> Véhicule</th>
                                 <th style={styles.th}><FaCalendarAlt /> Date</th>
                                 <th style={{...styles.th, textAlign: 'center'}}>Actions</th>
@@ -137,6 +138,9 @@ const ExpertArchives = () => {
                                         <div style={{fontWeight:'700', color:'#1e293b'}}>{sinistre.client?.name || 'Inconnu'}</div>
                                         <div style={{fontSize:'11px', color:'#64748b'}}>{sinistre.client?.email}</div>
                                     </td>
+                                    <td style={styles.td}>
+                <span style={{color: '#475569'}}>{sinistre.client?.telephone || 'Non fourni'}</span>
+            </td>
                                     <td style={styles.td}>
                                         <span style={styles.policeText}>{sinistre.client?.num_police || '---'}</span>
                                     </td>
