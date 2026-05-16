@@ -143,6 +143,22 @@ const DetailsSinistre = () => {
         }
     };
 
+    const handleDownloadRapport = async () => {
+        try {
+            const response = await api.get(`employe/sinistre/${id}/export-rapport`, { responseType: 'blob' });
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `Rapport_Expertise_SIN_${id}.pdf`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        } catch (err) {
+            console.error("Erreur téléchargement rapport:", err);
+            alert("Impossible de générer ou télécharger le rapport d'expertise.");
+        }
+    };
+
     if (loading) return <div style={loader}>Chargement du dossier...</div>;
     if (!sinistre) return <div style={{padding: '20px'}}>Dossier introuvable.</div>;
 
@@ -157,9 +173,17 @@ const DetailsSinistre = () => {
                         <h2 style={title}>Dossier SIN-2026-00{sinistre.id}</h2>
                         <span style={statusBadge(sinistre.statut)}>{sinistre.statut || 'en attente'}</span>
                     </div>
-                    <button onClick={handleDownloadPDF} style={btnDownload}>
-                        <FaFileDownload /> Télécharger PDF
-                    </button>
+                    <div style={{ display: 'flex', gap: '10px' }}>
+                        <button onClick={handleDownloadPDF} style={btnDownload}>
+                            <FaFileDownload /> Télécharger PDF
+                        </button>
+
+                        {(sinistre.statut?.toLowerCase() === 'valide' || sinistre.statut?.toLowerCase() === 'termine') && (
+                            <button onClick={handleDownloadRapport} style={btnRapport}>
+                                <FaFileDownload /> Télécharger Rapport Expert
+                            </button>
+                        )}
+                    </div>
                 </header>
 
                 <div style={contentGrid}>
@@ -264,6 +288,7 @@ const backLink = { display: 'flex', alignItems: 'center', gap: '8px', textDecora
 const header = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' };
 const title = { fontSize: '24px', fontWeight: '800', color: '#1E293B', margin: 0 };
 const btnDownload = { backgroundColor: '#0056A6', color: 'white', padding: '10px 20px', borderRadius: '8px', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold' };
+const btnRapport = { backgroundColor: '#10B981', color: 'white', padding: '10px 20px', borderRadius: '8px', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold' };
 const contentGrid = { display: 'grid', gridTemplateColumns: '400px 1fr', gap: '25px' };
 const infoColumn = { display: 'flex', flexDirection: 'column', gap: '20px' };
 const card = { backgroundColor: 'white', padding: '20px', borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' };
