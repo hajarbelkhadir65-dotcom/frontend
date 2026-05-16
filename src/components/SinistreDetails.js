@@ -8,6 +8,29 @@ import {
     FaTimesCircle, FaClock, FaFlagCheckered, FaSearchPlus 
 } from 'react-icons/fa';
 
+// Petit composant interne pour gérer l'affichage sécurisé de la miniature sans changer le reste
+const SecureImage = ({ path, getSecurePreview, style, index }) => {
+    const [source, setSource] = useState(null);
+
+    useEffect(() => {
+        const load = async () => {
+            const url = await getSecurePreview(path);
+            setSource(url);
+        };
+        load();
+    }, [path]);
+
+    if (!source) return <div style={{...style, backgroundColor: '#eee'}}>...</div>;
+
+    return (
+        <img 
+            src={source}
+            alt={`Preuve ${index}`}
+            style={style}
+        />
+    );
+};
+
 const DetailsSinistre = () => {
     const { id } = useParams();
     const [sinistre, setSinistre] = useState(null);
@@ -16,10 +39,32 @@ const DetailsSinistre = () => {
     const [experts, setExperts] = useState([]);
     const [selectedExpert, setSelectedExpert] = useState(null);
     const [assignLoading, setAssignLoading] = useState(false);
-const [selectedPhoto, setSelectedPhoto] = useState(null);
-  const baseURL = api.defaults.baseURL.replace('/api', '') + '/'; // Dynamic base for images
+    const [selectedPhoto, setSelectedPhoto] = useState(null);
 
-    // 1. Charger les détails du sinistre
+    const baseURL = api.defaults.baseURL.replace('/api', '') + '/';
+
+    // --- FONCTION DE PRÉVISUALISATION SÉCURISÉE ---
+    const getSecurePreview = async (path) => {
+        try {
+            const response = await api.get(
+                `/photos/download?path=${encodeURIComponent(path)}&preview=1`,
+                { responseType: "blob" }
+            );
+            const contentType = response.headers['content-type'];
+            const url = window.URL.createObjectURL(new Blob([response.data], { type: contentType }));
+            return url;
+        } catch (error) {
+            console.error("Erreur chargement image:", error);
+            return null;
+        }
+    };
+
+    // Pour ouvrir la photo dans le modal
+    const handlePhotoClick = async (path) => {
+        const url = await getSecurePreview(path);
+        if (url) setSelectedPhoto(url);
+    };
+
     useEffect(() => {
         const fetchDetails = async () => {
             try {
@@ -34,7 +79,6 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
         fetchDetails();
     }, [id]);
 
-    // 2. Charger la liste des experts (Vérifiez bien cette route sur votre API)
     useEffect(() => {
         const fetchExperts = async () => {
             try {
@@ -47,7 +91,6 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
         fetchExperts();
     }, []);
 
-    // 3. Gérer le changement de statut (Valider / Rejeter)
     const handleTraitement = async (nouveauStatut) => {
         if (!window.confirm(`Voulez-vous vraiment passer ce dossier en statut "${nouveauStatut}" ?`)) return;
         setIsSubmitting(true);
@@ -63,10 +106,8 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
         }
     };
 
-    // 4. Assigner un expert
     const handleAssignExpert = () => {
         if (!selectedExpert) return;
-        
         const expertName = experts.find(e => e.id === selectedExpert)?.name || 'Inconnu';
         if (!window.confirm(`Assigner ce sinistre à l'expert "${expertName}" ?`)) return;
         
@@ -74,7 +115,6 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
         api.put(`/employe/sinistres/${id}/assign-expert`, {
             expert_id: selectedExpert
         }).then(async (response) => {
-            // Rafraîchir les données après assignation
             const res = await api.get(`employe/sinistre/${id}`);
             setSinistre(res.data);
             setSelectedExpert(null);
@@ -87,7 +127,6 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
         });
     };
 
-    // 5. Télécharger le PDF
     const handleDownloadPDF = async () => {
         try {
             const response = await api.get(`employe/sinistre/${id}/export-pdf`, { responseType: 'blob' });
@@ -125,7 +164,6 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
 
                 <div style={contentGrid}>
                     <div style={infoColumn}>
-                        {/* Section Client */}
                         <section style={card}>
                             <h3 style={sectionTitle}><FaUser /> Informations Client</h3>
                             <p style={dataLine}><strong>Nom :</strong> {sinistre.client?.name || 'Non renseigné'}</p>
@@ -133,12 +171,10 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
                             <p style={dataLine}><strong>Téléphone :</strong> {sinistre.client?.telephone || 'Non renseigné'}</p>
                         </section>
 
-                        {/* Section Action / Assignation */}
                         <section style={card}>
                             <h3 style={sectionTitle}>⚙️ Action sur le dossier</h3>
                             {sinistre.statut?.toLowerCase() === 'en attente' ? (
                                 <div style={expertAssignContainer}>
-
                                     <label style={{fontSize: '13px', marginBottom: '5px', display: 'block'}}>Choisir un expert :</label>
                                     <select 
                                         value={selectedExpert || ''} 
@@ -170,7 +206,6 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
                             )}
                         </section>
 
-                        {/* Détails Accident */}
                         <section style={card}>
                             <h3 style={sectionTitle}><FaCarCrash /> Détails</h3>
                             <p style={dataLine}><FaCalendarAlt /> {sinistre.date_accident}</p>
@@ -182,7 +217,6 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
                         </section>
                     </div>
 
-                    {/* Colonne Photos */}
                     <div style={photoColumn}>
                         <h3 style={sectionTitle}><FaSearchPlus /> Photos de preuve</h3>
                         <div style={photoGrid}>
@@ -191,18 +225,14 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
                                     <div 
                                         key={index} 
                                         style={photoWrapper} 
-                                    onClick={() => setSelectedPhoto(`${baseURL}storage/${photo.path}`)}
+                                        onClick={() => handlePhotoClick(photo.path)}
                                     >
-                                        <img 
-                                            src={`${baseURL}storage/${photo.path}`} 
-                                            alt={`Preuve ${index}`} 
-                                            style={imgStyle}
-                                            onError={(e) => {
-                                              console.error('Image failed to load:', `${baseURL}storage/${photo.path}`);
-                                              e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjBmMGYwIi8+PHRleHQgeD0iNTAlIiB5PSI5MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk0YTNiOCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+SW1hZ2UgaW5kaXNwb25pYmxlPC90ZXh0Pjwvc3ZnPg==';
-                                              e.target.style.objectPosition = 'center';
-                                            }}
-                                            onLoad={() => console.log('Image loaded:', `${baseURL}storage/${photo.path}`)}
+                                        {/* Utilisation du composant SecureImage pour résoudre le problème d'affichage */}
+                                        <SecureImage 
+                                            path={photo.path} 
+                                            getSecurePreview={getSecurePreview} 
+                                            style={imgStyle} 
+                                            index={index} 
                                         />
                                     </div>
                                 ))
@@ -214,7 +244,7 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
                 </div>
             </main>
 
-            {/* Modal de zoom photo */}
+            {/* Modal de zoom photo - Utilise le Blob généré sécurisé */}
             {selectedPhoto && (
                 <div style={modalOverlay} onClick={() => setSelectedPhoto(null)}>
                     <div style={modalContent} onClick={(e) => e.stopPropagation()}>
@@ -227,7 +257,7 @@ const [selectedPhoto, setSelectedPhoto] = useState(null);
     );
 };
 
-// --- STYLES CSS-in-JS ---
+// --- STYLES (Inchangés) ---
 const pageContainer = { display: 'flex', backgroundColor: '#F8FAFC', minHeight: '100vh' };
 const mainContent = { flex: 1, padding: '30px' };
 const backLink = { display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: '#64748B', marginBottom: '20px', fontWeight: '600' };
@@ -259,15 +289,12 @@ const loader = { textAlign: 'center', marginTop: '100px', fontSize: '18px', colo
 const statusBadge = (statut) => {
     const s = statut?.toLowerCase();
     let bg = '#F1F5F9', text = '#475569';
-
     if (s === 'en_attente') { bg = '#FFEDD5'; text = '#9A3412'; }
     else if (s === 'en_cours') { bg = '#DBEAFE'; text = '#1E40AF'; }
     else if (s === 'valide') { bg = '#DCFCE7'; text = '#166534'; }
     else if (s === 'rejete') { bg = '#FEE2E2'; text = '#991B1B'; }
     else if (s === 'termine') { bg = '#E2E8F0'; text = '#475569'; }
-
     return {
-
         display: 'inline-block', padding: '4px 12px', backgroundColor: bg, color: text,
         borderRadius: '20px', fontSize: '12px', fontWeight: 'bold', textTransform: 'capitalize', marginTop: '5px'
     };

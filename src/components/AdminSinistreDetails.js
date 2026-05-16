@@ -53,22 +53,10 @@ const AdminSinistreDetails = () => {
                     </div>
                 </div>
 
-                {/* Colonne Droite : Actions Admin */}
+                {/* Colonne Droite : Informations (sans actions) */}
                 <div style={actionCard}>
-                    <h3 style={subTitle}>Actions Administrateur</h3>
-                    <p style={helpText}>Veuillez traiter ce dossier en changeant son état :</p>
-                    
-                    <button onClick={() => handleUpdateStatus('Validé')} style={btnApprove}>
-                        <FaCheck /> Valider le dossier
-                    </button>
-                    
-                    <button onClick={() => handleUpdateStatus('Rejeté')} style={btnReject}>
-                        <FaTimes /> Rejeter le dossier
-                    </button>
-
-                    <button onClick={() => handleUpdateStatus('Terminé')} style={btnComplete}>
-                        Clôturer le dossier
-                    </button>
+                    <h3 style={subTitle}>Informations</h3>
+                    <p style={helpText}>Ce dossier ne nécessite aucune action admin depuis cet écran.</p>
                 </div>
             </div>
         </div>

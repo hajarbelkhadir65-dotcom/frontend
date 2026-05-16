@@ -7,8 +7,6 @@ import {
     FaCalendarAlt, FaClock, FaMap, FaFileImage, FaTrash 
 } from 'react-icons/fa';
 
-const baseURL = api.defaults.baseURL.replace('/api', '') + '/'; // Dynamic base for images
-
 const DetailsSinistre = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -28,6 +26,37 @@ const DetailsSinistre = () => {
         };
         fetchDetails();
     }, [id]);
+
+    // --- NOUVELLE FONCTION POUR LA PRÉVISUALISATION ---
+  const previewPhoto = async (path) => {
+    try {
+        const response = await api.get(
+            `/photos/download?path=${encodeURIComponent(path)}&preview=1`,
+            {
+                responseType: "blob" // Très important
+            }
+        );
+
+        // On récupère le type de contenu depuis les headers de la réponse
+        // (souvent 'image/jpeg' ou 'image/png')
+        const contentType = response.headers['content-type'];
+
+        // On crée un nouveau Blob en forçant le type MIME
+        const blob = new Blob([response.data], { type: contentType || 'image/jpeg' });
+        
+        const url = window.URL.createObjectURL(blob);
+        
+        // On ouvre dans un nouvel onglet
+        window.open(url, "_blank");
+
+        // Optionnel : Nettoyage de la mémoire après 5 minutes
+        setTimeout(() => window.URL.revokeObjectURL(url), 300000);
+
+    } catch (error) {
+        console.error("Erreur image:", error);
+        alert("Impossible d'afficher l'aperçu de l'image.");
+    }
+};
 
     const handleDownloadPDF = async () => {
         try {
@@ -60,7 +89,6 @@ const DetailsSinistre = () => {
         <div style={pageContainer}>
             <Sidebar />
             <main style={mainContent}>
-                {/* En-tête de page selon la maquette */}
                 <div style={headerTop}>
                     <button onClick={() => navigate(-1)} style={backBtn}>
                         <FaArrowLeft size={18} />
@@ -78,7 +106,6 @@ const DetailsSinistre = () => {
 
                 <div style={contentGrid}>
                     <div style={leftCol}>
-                        {/* 1. Bloc principal Type d'accident */}
                         <div style={typeAccidentCard}>
                             <div style={iconCircleBlue}>
                                 <FaInfoCircle size={24} color="#0056A6" />
@@ -96,7 +123,6 @@ const DetailsSinistre = () => {
                             <span style={statusBadge}>{sinistre.statut || 'En cours'}</span>
                         </div>
 
-                        {/* 2. Description des faits */}
                         <div style={sectionWhite}>
                             <h3 style={sectionTitle}>Description de l'accident</h3>
                             <p style={sectionText}>{sinistre.description || "Aucune description fournie."}</p>
@@ -105,7 +131,6 @@ const DetailsSinistre = () => {
                             </div>
                         </div>
 
-                        {/* 3. Informations Complémentaires (CORRIGÉ POUR LE CRASH .toFixed) */}
                         <div style={sectionWhite}>
                             <h3 style={sectionTitle}>Informations complémentaires</h3>
                             <div style={infoRow}>
@@ -117,15 +142,13 @@ const DetailsSinistre = () => {
                                     <div style={infoBlock}>
                                         <label style={infoLabel}>Coordonnées GPS</label>
                                         <div style={infoValue}>
-                                            {sinistre.latitude ? Number(sinistre.latitude).toFixed(4) : 'N/A'}, {sinistre.longitude ? Number(sinistre.longitude).toFixed(4) : 'N/A'}
-
+                                            {Number(sinistre.latitude).toFixed(4)}, {Number(sinistre.longitude).toFixed(4)}
                                         </div>
                                     </div>
                                 )}
                             </div>
                         </div>
 
-                        {/* 4. Documents joints */}
                         <div style={sectionWhite}>
                             <h3 style={sectionTitle}>Documents joints</h3>
                             <div style={docList}>
@@ -137,14 +160,13 @@ const DetailsSinistre = () => {
                                                 <div style={docNameText}>Photo des dégâts #{i+1}</div>
                                                 <div style={docSizeText}>JPG • Image</div>
                                             </div>
-                                                <a 
-                                                href={`${baseURL}storage/${p.path}`} 
-                                                target="_blank" 
-                                                rel="noreferrer" 
-                                                style={viewBtn}
+                                            {/* BOUTON MODIFIÉ ICI */}
+                                            <button 
+                                                onClick={() => previewPhoto(p.path)} 
+                                                style={{...viewBtn, border: 'none', cursor: 'pointer'}}
                                             >
                                                 Voir
-                                            </a>
+                                            </button>
                                         </div>
                                     ))
                                 ) : (
@@ -187,7 +209,7 @@ const DetailsSinistre = () => {
     );
 };
 
-// --- STYLES (Conservés selon vos maquettes) ---
+// --- STYLES (Inchangés) ---
 const pageContainer = { display: 'flex', backgroundColor: '#F5F7FA', minHeight: '100vh' };
 const mainContent = { flex: 1, padding: '30px 40px', marginLeft: '250px' };
 const headerTop = { display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '30px' };

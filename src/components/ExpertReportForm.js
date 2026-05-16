@@ -8,7 +8,31 @@ import {
     FaCheckCircle, FaProjectDiagram
 } from 'react-icons/fa';
 
-const baseURL = api.defaults.baseURL.replace('/api', '') + '/'; // Dynamic base for images
+const baseURL = api.defaults.baseURL.replace('/api', '') + '/';
+
+// --- COMPOSANT INTERNE POUR L'AFFICHAGE SÉCURISÉ ---
+const SecureImage = ({ path, style, alt }) => {
+    const [source, setSource] = useState(null);
+
+    useEffect(() => {
+        const loadImg = async () => {
+            try {
+                const response = await api.get(
+                    `/photos/download?path=${encodeURIComponent(path)}&preview=1`,
+                    { responseType: "blob" }
+                );
+                const url = window.URL.createObjectURL(new Blob([response.data], { type: response.headers['content-type'] }));
+                setSource(url);
+            } catch (err) {
+                console.error("Erreur image:", err);
+            }
+        };
+        loadImg();
+    }, [path]);
+
+    if (!source) return <div style={{...style, backgroundColor: '#eee', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px'}}>...</div>;
+    return <img src={source} style={style} alt={alt} />;
+};
 
 const ExpertReportForm = () => {
     const { id } = useParams();
@@ -34,6 +58,20 @@ const ExpertReportForm = () => {
         peinture: 0, 
         commentaires: ''
     });
+
+    // --- FONCTION POUR LE ZOOM SÉCURISÉ ---
+    const handleZoomSecure = async (path) => {
+        try {
+            const response = await api.get(
+                `/photos/download?path=${encodeURIComponent(path)}&preview=1`,
+                { responseType: "blob" }
+            );
+            const url = window.URL.createObjectURL(new Blob([response.data], { type: response.headers['content-type'] }));
+            setSelectedImage(url);
+        } catch (err) {
+            alert("Erreur lors de l'ouverture de l'image");
+        }
+    };
 
     useEffect(() => {
         const loadData = async () => {
@@ -94,28 +132,20 @@ const ExpertReportForm = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSubmitting(true);
-        
         const data = new FormData();
-        
-        // Récupération de l'ID expert (ajustez selon votre système d'Auth)
         const storedUser = JSON.parse(localStorage.getItem('user'));
         
-        // 1. Champs de structure obligatoires
         data.append('sinistre_id', id);
         data.append('expert_id', storedUser?.id || ''); 
         data.append('total_ht', totalHT);
-        data.append('estimation_degats', totalHT); // Match validation Laravel
+        data.append('estimation_degats', totalHT);
 
-        // 2. Champs techniques
         Object.keys(formData).forEach(key => data.append(key, formData[key]));
-
-        // 3. Scores par défaut (pour éviter les erreurs 500 si requis en DB)
         data.append('score_carrosserie', 5);
         data.append('score_moteur', 5);
         data.append('score_interieur', 5);
         data.append('score_essai_routier', 5);
 
-        // 4. Fichiers
         expertPhotos.forEach(file => data.append('expert_photos[]', file));
         if (maquetteFile) data.append('maquette_image', maquetteFile);
 
@@ -126,7 +156,6 @@ const ExpertReportForm = () => {
             alert("Rapport certifié avec succès !");
             navigate('/expert/archives');
         } catch (err) {
-            console.error("Erreur 500 ou Validation:", err.response?.data);
             alert(err.response?.data?.message || "Erreur lors de l'enregistrement.");
         } finally {
             setSubmitting(false);
@@ -146,25 +175,21 @@ const ExpertReportForm = () => {
 
                 <div style={styles.mainLayout}>
                     <div style={styles.leftCol}>
-                        {/* Photos Client */}
                         <div style={styles.card}>
                             <h3 style={styles.cardTitle}><FaCamera color="#3b82f6"/> Photos du Client</h3>
                             <div style={styles.photoGrid}>
-                                {(sinistre?.photos || sinistre?.photo || sinistre?.uploads || sinistre?.sinistre_photos || []).map((p, i) => {
-                                    const imgUrl = `${baseURL}storage/${p.path}`;
-                                    return (
-                                        <div key={i} style={styles.photoBox}>
-                                            <img src={imgUrl} style={styles.imgThumb} alt="" />
-                                            <div style={styles.photoActions}>
-                                                <button type="button" onClick={() => setSelectedImage(imgUrl)} style={styles.actionBtn}><FaSearchPlus /></button>
-                                            </div>
+                                {(sinistre?.photos || sinistre?.photo || sinistre?.uploads || sinistre?.sinistre_photos || []).map((p, i) => (
+                                    <div key={i} style={styles.photoBox}>
+                                        {/* Utilisation du composant sécurisé */}
+                                        <SecureImage path={p.path} style={styles.imgThumb} alt="" />
+                                        <div style={styles.photoActions}>
+                                            <button type="button" onClick={() => handleZoomSecure(p.path)} style={styles.actionBtn}><FaSearchPlus /></button>
                                         </div>
-                                    );
-                                })}
+                                    </div>
+                                ))}
                             </div>
                         </div>
 
-                        {/* Maquette */}
                         <div style={styles.card}>
                             <h3 style={styles.cardTitle}><FaProjectDiagram color="#8b5cf6"/> Maquette de Localisation</h3>
                             {!maquettePreview ? (
@@ -185,7 +210,6 @@ const ExpertReportForm = () => {
                             )}
                         </div>
 
-                        {/* Photos Expert */}
                         <div style={styles.card}>
                             <h3 style={styles.cardTitle}><FaCamera color="#3b82f6"/> Photos de l'Expert</h3>
                             <div style={styles.uploadZoneSmall}>
@@ -208,7 +232,6 @@ const ExpertReportForm = () => {
                     <form onSubmit={handleSubmit} style={styles.rightCol}>
                         <div style={styles.cardSpecial}>
                             <h3 style={styles.cardTitle}><FaTools color="#0055a4"/> Identification & Chiffrage</h3>
-                            
                             <div style={styles.fieldFull}>
                                 <label style={styles.labelBlue}>Marque & Modèle du Véhicule</label>
                                 <input type="text" style={styles.inputEmphasis} value={formData.marque_modele} onChange={e => setFormData({...formData, marque_modele: e.target.value})} required />
@@ -290,6 +313,7 @@ const ExpertReportForm = () => {
     );
 };
 
+// Styles inchangés
 const styles = {
     header: { display:'flex', alignItems:'center', gap:'20px', marginBottom:'20px', background:'white', padding:'15px', borderRadius:'12px', boxShadow:'0 2px 4px rgba(0,0,0,0.05)' },
     backBtn: { background: '#f1f5f9', border: 'none', padding: '8px', borderRadius: '6px', cursor: 'pointer' },
@@ -297,16 +321,7 @@ const styles = {
     leftCol: { display: 'flex', flexDirection: 'column', gap: '20px' },
     rightCol: { position: 'sticky', top: '20px' },
     card: { background:'white', padding:'18px', borderRadius:'12px', boxShadow:'0 1px 3px rgba(0,0,0,0.1)', border:'1px solid #e2e8f0' },
-    cardSpecial: { 
-        background:'white', 
-        padding:'18px', 
-        borderRadius:'12px', 
-        boxShadow:'0 1px 3px rgba(0,0,0,0.1)', 
-        borderLeft: '1px solid #e2e8f0',
-        borderRight: '1px solid #e2e8f0',
-        borderBottom: '1px solid #e2e8f0',
-        borderTop: '5px solid #0055a4' 
-    },
+    cardSpecial: { background:'white', padding:'18px', borderRadius:'12px', boxShadow:'0 1px 3px rgba(0,0,0,0.1)', borderLeft: '1px solid #e2e8f0', borderRight: '1px solid #e2e8f0', borderBottom: '1px solid #e2e8f0', borderTop: '5px solid #0055a4' },
     cardTitle: { fontSize:'15px', fontWeight: '800', marginBottom:'15px', display:'flex', alignItems:'center', gap:'10px', color:'#1e293b' },
     photoGrid: { display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(110px, 1fr))', gap:'10px' },
     photoBox: { height:'110px', borderRadius:'8px', overflow:'hidden', position:'relative', background:'#f1f5f9' },

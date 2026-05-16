@@ -5,6 +5,8 @@ import { FaTrash, FaUserTag, FaEnvelope, FaIdBadge, FaSearch, FaPlus, FaEdit, Fa
 const AdminUserList = () => {
     const [users, setUsers] = useState([]);
     const [searchTerm, setSearchTerm] = useState("");
+    const [roleFilter, setRoleFilter] = useState("all");
+
     const [loading, setLoading] = useState(true);
     
     // Modal & Form states
@@ -105,11 +107,15 @@ const AdminUserList = () => {
         }
     };
 
-    // Filtrage dynamique pour la recherche
-    const filteredUsers = users.filter(user => 
-        user.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-        user.email.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    // Filtrage dynamique : recherche + filtre par rôle
+    const filteredUsers = users.filter(user => {
+        const matchesRole = roleFilter === 'all' ? true : String(user.role || '').toLowerCase() === roleFilter;
+        const term = searchTerm.toLowerCase();
+        const matchesSearch =
+            String(user.name || '').toLowerCase().includes(term) ||
+            String(user.email || '').toLowerCase().includes(term);
+        return matchesRole && matchesSearch;
+    });
 
     if (loading) return <div style={loaderStyle}>Chargement de la base utilisateurs...</div>;
 
@@ -125,15 +131,45 @@ const AdminUserList = () => {
                 </button>
             </div>
 
-            <div style={searchBarContainer}>
-                <FaSearch style={searchIcon} />
-                <input 
-                    type="text" 
-                    placeholder="Rechercher un nom ou un email..." 
-                    style={searchInput}
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '20px' }}>
+                <div style={searchBarContainer}>
+                    <FaSearch style={searchIcon} />
+                    <input 
+                        type="text" 
+                        placeholder="Rechercher un nom ou un email..."
+                        style={searchInput}
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+
+                <div>
+                    <select
+                        value={roleFilter}
+                        onChange={(e) => setRoleFilter(e.target.value)}
+
+                        style={{
+                            width: '220px',
+                            padding: '10px 12px',
+                            marginLeft:'100px',
+                            marginBottom:'20px',
+                            borderRadius: '10px',
+                            border: '1px solid #E2E8F0',
+                            outline: 'none',
+                            fontSize: '14px',
+                            fontWeight: '600',
+                            color: '#1E293B',
+                            background: 'white',
+                            cursor: 'pointer'
+                        }}
+                    >
+                        <option value="all">Tous les rôles</option>
+                        <option value="admin">admin</option>
+                        <option value="expert">expert</option>
+                        <option value="employe">employé</option>
+                        <option value="client">client</option>
+                    </select>
+                </div>
             </div>
 
             <div style={tableWrapper}>
@@ -253,6 +289,8 @@ const AdminUserList = () => {
                                     <option value="employe">Employé</option>
                                     <option value="expert">Expert</option>
                                     <option value="admin">Administrateur</option>
+                                   
+
                                 </select>
                             </div>
 

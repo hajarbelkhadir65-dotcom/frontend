@@ -94,9 +94,7 @@ const AdminDashboard = () => {
                             <button style={btnSuccess} onClick={() => navigate('/admin/utilisateurs')}>
                                 <FaPlus /> Ajouter Employé / Expert
                             </button>
-                            <button style={btnOutline}>
-                                <FaFileAlt /> Exporter les données (CSV)
-                            </button>
+                            
                         </div>
 
                         {/* Nouveaux Utilisateurs */}
@@ -158,7 +156,6 @@ const cardTitle = { fontSize: '16px', fontWeight: '700', margin: 0 };
 
 const btnPrimary = { width: '100%', padding: '12px', backgroundColor: '#0056A6', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '600', marginTop: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' };
 const btnSuccess = { ...btnPrimary, backgroundColor: '#10B981', marginTop: '10px' };
-const btnOutline = { ...btnPrimary, backgroundColor: 'transparent', border: '1px solid rgba(255,255,255,0.2)', marginTop: '10px' };
 
 const userItem = { display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 0', borderBottom: '1px solid #F1F5F9' };
 const avatar = { width: '35px', height: '35px', borderRadius: '50%', backgroundColor: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', color: '#0056A6', fontSize: '12px' };
