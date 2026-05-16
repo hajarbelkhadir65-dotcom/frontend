@@ -47,6 +47,7 @@ const Sidebar = () => {
             { path: "/client/dashboard", label: "Tableau de bord", icon: <FaThLarge /> },
             { path: "/client/declarer-sinistre", label: "Déclarer un sinistre", icon: <FaPlusCircle /> },
             { path: "/client/mes-sinistres", label: "Mes sinistres", icon: <FaHistory /> },
+            { path: "/client/mon-espace", label: "Paramètres", icon: <FaCog /> },
         ],
         "expert": [
             { path: "/expert/dashboard", label: "Mes Expertises", icon: <FaThLarge /> },
